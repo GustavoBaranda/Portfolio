@@ -19,9 +19,12 @@ export default function TransitionEffect() {
       {panels.map((panel) => (
         <motion.div
           key={panel.className}
-          className={`absolute top-0 bottom-0 right-full w-screen ${panel.className}`}
-          initial={{ x: "100%", width: "100%" }}
-          animate={{ x: "0%", width: "0%" }}
+          className={`absolute inset-0 w-screen origin-left ${panel.className}`}
+          initial={{ x: "0%", scaleX: 1 }}
+          animate={{ x: "-100%", scaleX: 0 }}
+          transformTemplate={({ x, scaleX }) =>
+            `scaleX(${scaleX ?? 1}) translateX(${x ?? "0%"})`
+          }
           transition={{ delay: panel.delay, duration: 0.8, ease: "easeInOut" }}
         />
       ))}
