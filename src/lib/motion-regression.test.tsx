@@ -6,26 +6,35 @@ import AnimatedText from "../components/utils/AnimatedText";
 import TransitionEffect from "../components/hero/TransitionEffect";
 import TiltImage from "../components/hero/TiltImage";
 
-test("hero text and the opening curtain retain their original motion states", async () => {
+test("hero text retains its original motion states", async () => {
   const html = renderToStaticMarkup(<AnimatedText text="Visible heading" as="h1" />);
   assert.match(html, /<h1\b/);
   assert.match(html, /aria-label="Visible heading"/);
   assert.doesNotMatch(html, /class="sr-only"/);
   assert.match(html, /opacity:0/);
-  const curtain = renderToStaticMarkup(<TransitionEffect />);
-  assert.equal([...curtain.matchAll(/class="absolute top-0 bottom-0 right-full w-screen/g)].length, 3);
 
   const animatedText = await readFile("src/components/utils/AnimatedText.tsx", "utf8");
   assert.match(animatedText, /delay: 0\.3, staggerChildren: 0\.08/);
   assert.match(animatedText, /initial: \{ opacity: 0, y: 50 \}/);
   assert.match(animatedText, /duration: 0\.9/);
+});
+
+test("opening curtain preserves its timing and uses transform-only motion", async () => {
+  const curtain = renderToStaticMarkup(<TransitionEffect />);
+  assert.equal([...curtain.matchAll(/class="absolute inset-0 w-screen origin-left/g)].length, 3);
+  assert.equal([...curtain.matchAll(/bg-\[var\(--(?:accent|surface|text)\)\]/g)].length, 3);
+  assert.equal([...curtain.matchAll(/transform:scaleX\(1\) translateX\(0%\)/g)].length, 3);
 
   const transition = await readFile("src/components/hero/TransitionEffect.tsx", "utf8");
   assert.match(transition, /delay: 0\.2/);
   assert.match(transition, /delay: 0\.4/);
   assert.match(transition, /duration: 0\.8/);
-  assert.match(transition, /initial=\{\{ x: "100%", width: "100%" \}\}/);
-  assert.match(transition, /animate=\{\{ x: "0%", width: "0%" \}\}/);
+  assert.match(transition, /ease: "easeInOut"/);
+  assert.match(transition, /initial=\{\{ x: "0%", scaleX: 1 \}\}/);
+  assert.match(transition, /animate=\{\{ x: "-100%", scaleX: 0 \}\}/);
+  assert.match(transition, /`scaleX\(\$\{scaleX \?\? 1\}\) translateX\(\$\{x \?\? "0%"\}\)`/);
+  assert.doesNotMatch(transition, /\bwidth\s*:/);
+  assert.match(transition, /if \(reducedMotion\) return null/);
 });
 
 test("animated paragraphs expose one valid accessible text alternative", () => {
