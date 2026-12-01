@@ -1,11 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Moon, Sun } from "lucide-react";
 import { useI18n } from "@/i18n/LocaleProvider";
+import { MoonIcon, SunIcon } from "./ThemeIcons";
 
 const emptySubscribe = () => () => {};
 const themeEvent = "gusdev-theme-change";
+const motionQuery = "(prefers-reduced-motion: reduce)";
+
+function subscribeMotion(notify: () => void) {
+  const query = window.matchMedia(motionQuery);
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+}
+
+const getReducedMotion = () => window.matchMedia(motionQuery).matches;
 
 function applyTheme(next: string) {
   const root = document.documentElement;
@@ -21,6 +30,7 @@ function applyTheme(next: string) {
 
 export default function ThemeToggle() {
   const { dictionary } = useI18n();
+  const reducedMotion = useSyncExternalStore(subscribeMotion, getReducedMotion, () => false);
   const isServer = useSyncExternalStore(emptySubscribe, () => false, () => true);
   const skipTransition = useRef<"initial" | "sync" | null>("initial");
   const [theme, setTheme] = useState<string>(() => {
@@ -55,18 +65,13 @@ export default function ThemeToggle() {
       return;
     }
 
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!reduceMotion && typeof document.startViewTransition === "function") {
-      document.startViewTransition(() => applyTheme(theme));
-      return;
-    }
     applyTheme(theme);
   }, [theme, isServer]);
 
   if (isServer) {
     return (
       <button type="button" className="icon-button theme-toggle cursor-pointer" aria-label={dictionary.navigation.changeTheme}>
-        <Sun aria-hidden="true" className="w-5 h-5" />
+        <SunIcon aria-hidden="true" className="w-5 h-5" reducedMotion={reducedMotion} />
       </button>
     );
   }
@@ -76,7 +81,11 @@ export default function ThemeToggle() {
     <button type="button" onClick={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
       className="icon-button theme-toggle cursor-pointer"
       aria-label={dark ? dictionary.navigation.lightTheme : dictionary.navigation.darkTheme} aria-pressed={dark}>
-      {dark ? <Moon aria-hidden="true" className="w-5 h-5" /> : <Sun aria-hidden="true" className="w-5 h-5" />}
+      {dark ? (
+        <MoonIcon aria-hidden="true" className="w-5 h-5" reducedMotion={reducedMotion} />
+      ) : (
+        <SunIcon aria-hidden="true" className="w-5 h-5" reducedMotion={reducedMotion} />
+      )}
     </button>
   );
 }

@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef, MouseEvent, PointerEvent } from 'react';
+import { useRef, MouseEvent, PointerEvent, TouchEvent } from 'react';
 import { motion, useMotionValue, useReducedMotion, Variants } from 'framer-motion';
 import Image from 'next/image';
 
 export interface TiltImageProps {
   src?: string;
+  darkSrc?: string;
   alt?: string;
   width?: number;
   height?: number;
@@ -16,6 +17,7 @@ export interface TiltImageProps {
 
 export default function TiltImage({
   src = '/images/logo.svg',
+  darkSrc,
   alt = 'Logo Gustavo Baranda',
   width = 400,
   height = 280,
@@ -59,6 +61,12 @@ export default function TiltImage({
     applyTiltToMotion(event);
   };
 
+  const handleTouchMove = (event: TouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0];
+    if (!touch) return;
+    applyTiltToMotion(touch);
+  };
+
   const imageMotion: Variants = {
     initial: { opacity: 0, y: 24, scale: 0.96 },
     animate: { opacity: 1, y: 0, scale: 1 },
@@ -67,12 +75,16 @@ export default function TiltImage({
   return (
     <motion.div
       ref={tiltRef}
-      style={{ perspective: 900 }}
+      style={{ perspective: 900, touchAction: reducedMotion ? 'auto' : 'none' }}
       onMouseMove={handleMouseMove}
       onPointerMove={handlePointerMove}
       onPointerLeave={resetTilt}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={resetTilt}
+      onTouchCancel={resetTilt}
     >
       <motion.div
+        tabIndex={-1}
         variants={imageMotion}
         initial={reducedMotion ? false : "initial"}
         animate="animate"
@@ -89,8 +101,10 @@ export default function TiltImage({
           translateY: reducedMotion ? 0 : translateY,
         }}
         whileHover={reducedMotion ? undefined : { scale: 1.05 }}
+        whileTap={reducedMotion ? undefined : { scale: 0.98 }}
       >
         <motion.div
+          className="relative"
           animate={{ y: reducedMotion ? 0 : [0, -12, 0] }}
           transition={{
             duration: 4,
@@ -105,11 +119,24 @@ export default function TiltImage({
             alt={alt}
             width={width}
             height={height}
-            className={className}
+            className={`${className} block opacity-100 dark:opacity-0`}
             priority={priority}
             style={{ width: '100%', height: 'auto' }}
             sizes={sizes}
           />
+          {darkSrc && (
+            <Image
+              src={darkSrc}
+              alt=""
+              aria-hidden="true"
+              width={width}
+              height={height}
+              className={`${className} absolute inset-0 opacity-0 dark:opacity-100`}
+              priority={priority}
+              style={{ width: '100%', height: 'auto' }}
+              sizes={sizes}
+            />
+          )}
         </motion.div>
       </motion.div>
     </motion.div>

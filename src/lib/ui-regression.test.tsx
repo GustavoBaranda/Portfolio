@@ -456,6 +456,13 @@ test("biography keeps its disclosure mounted and CTA wrapper retains responsive 
   assert.doesNotMatch(cta, /<button\b/);
 });
 
+test("biography restores the delayed historical scroll after collapsing", async () => {
+  const source = await readFile("src/components/about/HeroBio.tsx", "utf8");
+  assert.match(source, /window\.setTimeout\(\(\) => \{/);
+  assert.match(source, /window\.scrollTo\(\{ top: 0, behavior: reducedMotion \? "auto" : "smooth" \}\)/);
+  assert.match(source, /\}, 420\)/);
+});
+
 test("hero projects CTA is a native hash link with the original fill layers", async () => {
   const page = await readFile("src/components/PortfolioPage.tsx", "utf8");
   const button = await readFile("src/components/hero/fill-button.tsx", "utf8");
@@ -468,10 +475,13 @@ test("hero projects CTA is a native hash link with the original fill layers", as
   assert.match(cta, /<a\b/);
   assert.match(cta, /href="#projects"/);
   assert.match(cta, /aria-label="Ver proyectos"/);
-  assert.doesNotMatch(button, /preventDefault|onPointerDown|onClick|useState|isFilled/);
+  assert.doesNotMatch(button, /preventDefault/);
+  assert.match(button, /const \[isFilled, setIsFilled\] = useState\(false\)/);
+  assert.match(button, /onPointerDown=\{triggerFill\}/);
+  assert.match(button, /onClick=\{triggerFill\}/);
   assert.match(button, /before:duration-500/);
   assert.match(button, /before:ease-out/);
-  assert.match(button, /hover:before:w-full focus-visible:before:w-full active:before:w-full/);
+  assert.match(button, /md:hover:before:w-full focus-visible:before:w-full active:before:w-full/);
   assert.match(button, /before:pointer-events-none/);
   assert.match(button, /motion-reduce:before:transition-none/);
   assert.match(button, /relative z-10/);
@@ -939,6 +949,71 @@ test("mobile drawer does not introduce a second close button or independent X", 
   const html = renderToStaticMarkup(<BurgerMenuMobile updateMenu={() => {}} />);
   assert.doesNotMatch(html, /aria-label="Cerrar menú"/);
   assert.doesNotMatch(html, /menu-close|✕/);
+});
+
+test("theme toggle restores the original SVG sequences with an atomic page-theme switch", async () => {
+  const [toggle, icons, css] = await Promise.all([
+    readFile("src/components/common/ThemeToggle.tsx", "utf8"),
+    readFile("src/components/common/ThemeIcons.tsx", "utf8"),
+    readFile("src/app/globals.css", "utf8"),
+  ]);
+  assert.match(toggle, /MoonIcon, SunIcon/);
+  assert.doesNotMatch(toggle, /document\.startViewTransition/);
+  assert.doesNotMatch(toggle, /theme-transition|theme-changing|prepareThemeTransition/);
+  assert.match(toggle, /useSyncExternalStore\(subscribeMotion, getReducedMotion, \(\) => false\)/);
+  assert.match(icons, /dur="30s"/);
+  assert.match(icons, /repeatCount="indefinite"/);
+  assert.match(icons, /begin="0\.6s"/);
+  assert.match(icons, /\+6s/);
+  assert.match(icons, /reducedMotion/);
+  assert.doesNotMatch(icons, /w-full h-auto/);
+  assert.doesNotMatch(css, /theme-transition|theme-changing|::view-transition/);
+  assert.match(css, /\.theme-toggle \{[\s\S]*background-color: transparent/);
+});
+
+test("theme-specific logos preserve the original geometry and avoid degrading CSS filters", async () => {
+  const [original, headerLight, headerDark, heroDark, header, hero, page] = await Promise.all([
+    readFile("public/images/logo.svg", "utf8"),
+    readFile("public/images/logo-header.svg", "utf8"),
+    readFile("public/images/logo-header-dark.svg", "utf8"),
+    readFile("public/images/logo-hero-dark.svg", "utf8"),
+    readFile("src/components/header/index.tsx", "utf8"),
+    readFile("src/components/hero/TiltImage.tsx", "utf8"),
+    readFile("src/components/PortfolioPage.tsx", "utf8"),
+  ]);
+  const paths = (svg: string) => [...svg.matchAll(/<path\b[^>]*\bd="([^"]+)"/g)]
+    .map((match) => match[1].replace(/\s+/g, " ").trim());
+
+  assert.equal(paths(original).length, 3);
+  assert.deepEqual(paths(headerLight), paths(original));
+  assert.deepEqual(paths(headerDark), paths(original));
+  assert.deepEqual(paths(heroDark), paths(original));
+  assert.match(headerLight, /viewBox="72 42 450 342"/);
+  assert.match(headerDark, /viewBox="72 42 450 342"/);
+  assert.match(heroDark, /viewBox="0 0 595\.3 416"/);
+  assert.doesNotMatch(headerLight, /<image\b/);
+  assert.doesNotMatch(headerDark, /<image\b/);
+  assert.doesNotMatch(heroDark, /<image\b/);
+  assert.match(header, /src="\/images\/logo-header\.svg"/);
+  assert.match(header, /src="\/images\/logo-header-dark\.svg"/);
+  assert.doesNotMatch(header, /dark:(?:invert|brightness)/);
+  assert.match(header, /group-hover:scale-115/);
+  assert.match(header, /duration-300 ease-out/);
+  assert.match(header, /group-hover:drop-shadow-/);
+  assert.match(hero, /darkSrc\?: string/);
+  assert.match(hero, /dark:opacity-0/);
+  assert.match(hero, /dark:opacity-100/);
+  assert.match(page, /darkSrc="\/images\/logo-hero-dark\.svg"/);
+});
+
+test("mobile drawer has no decorative curve or horizontal overflow source", async () => {
+  const [drawer, css] = await Promise.all([
+    readFile("src/components/header/BurgerMenuMobile.tsx", "utf8"),
+    readFile("src/app/globals.css", "utf8"),
+  ]);
+  assert.doesNotMatch(drawer, /SvgCurve|svgCurve/);
+  assert.match(css, /\.mobile-navigation-dialog[\s\S]*overflow: hidden/);
+  assert.doesNotMatch(css, /\.svgCurve/);
 });
 
 test("hamburger preserves the original three-line Motion keyframes and half-second easing", async () => {

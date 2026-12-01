@@ -108,22 +108,6 @@
 html {
 	scroll-behavior: smooth;
 	scroll-padding-top: calc(var(--site-header-h) + 1rem);
-	transition:
-		--canvas 0.45s ease,
-		--surface 0.45s ease,
-		--surface-muted 0.45s ease,
-		--surface-card 0.45s ease,
-		--border 0.45s ease,
-		--border-strong 0.45s ease,
-		--text 0.45s ease,
-		--muted 0.45s ease,
-		--accent 0.45s ease;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-	animation-duration: 0.45s;
-	animation-timing-function: ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -132,10 +116,10 @@ html {
 		transition: none;
 	}
 
-	::view-transition-old(root),
-	::view-transition-new(root) {
-		animation: none !important;
+	.page-transition {
+		display: none;
 	}
+
 }
 
 body {
@@ -251,12 +235,14 @@ body::-webkit-scrollbar-thumb {
 }
 
 .theme-toggle {
+	background-color: transparent;
 	color: var(--muted);
 	transition: color 0.2s ease, opacity 0.2s ease;
 	opacity: 1;
 }
 
 .theme-toggle:hover {
+	background-color: transparent;
 	color: var(--text);
 	opacity: 1;
 }
