@@ -22,7 +22,9 @@ test("hero text retains its original motion states", async () => {
 test("opening curtain preserves its timing and uses transform-only motion", async () => {
   const curtain = renderToStaticMarkup(<TransitionEffect />);
   assert.equal([...curtain.matchAll(/class="absolute inset-0 w-screen origin-left/g)].length, 3);
-  assert.equal([...curtain.matchAll(/bg-\[var\(--(?:accent|surface|text)\)\]/g)].length, 3);
+  assert.match(curtain, /bg-\[#4f46e5\]/);
+  assert.match(curtain, /bg-white/);
+  assert.match(curtain, /bg-\[#0f172a\]/);
   assert.equal([...curtain.matchAll(/transform:scaleX\(1\) translateX\(0%\)/g)].length, 3);
 
   const transition = await readFile("src/components/hero/TransitionEffect.tsx", "utf8");
@@ -30,10 +32,13 @@ test("opening curtain preserves its timing and uses transform-only motion", asyn
   assert.match(transition, /delay: 0\.4/);
   assert.match(transition, /duration: 0\.8/);
   assert.match(transition, /ease: "easeInOut"/);
+  assert.doesNotMatch(transition, /var\(--(?:accent|surface|text)\)/);
   assert.match(transition, /initial=\{\{ x: "0%", scaleX: 1 \}\}/);
   assert.match(transition, /animate=\{\{ x: "-100%", scaleX: 0 \}\}/);
   assert.match(transition, /`scaleX\(\$\{scaleX \?\? 1\}\) translateX\(\$\{x \?\? "0%"\}\)`/);
   assert.doesNotMatch(transition, /\bwidth\s*:/);
+  assert.match(transition, /useSyncExternalStore\(subscribeMotion, getReducedMotion, \(\) => false\)/);
+  assert.doesNotMatch(transition, /useReducedMotion/);
   assert.match(transition, /if \(reducedMotion\) return null/);
 });
 
@@ -54,6 +59,10 @@ test("logo restores its continuous four-second float for regular motion", async 
   assert.match(source, /duration: 4/);
   assert.match(source, /repeat: reducedMotion \? 0 : Infinity/);
   assert.ok(source.includes("whileHover={reducedMotion ? undefined : { scale: 1.05 }}"));
-  assert.doesNotMatch(source, /whileTap=/);
-  assert.doesNotMatch(html, /tabindex=/i);
+  assert.ok(source.includes("whileTap={reducedMotion ? undefined : { scale: 0.98 }}"));
+  assert.match(source, /onTouchMove=\{handleTouchMove\}/);
+  assert.match(source, /onTouchEnd=\{resetTilt\}/);
+  assert.match(source, /touchAction: reducedMotion \? 'auto' : 'none'/);
+  assert.doesNotMatch(html, /tabindex="0"/i);
+  assert.match(html, /tabindex="-1"/i);
 });

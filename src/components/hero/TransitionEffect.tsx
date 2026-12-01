@@ -1,15 +1,26 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { useSyncExternalStore } from "react";
+import { motion } from "framer-motion";
+
+const motionQuery = "(prefers-reduced-motion: reduce)";
+
+function subscribeMotion(notify: () => void) {
+  const query = window.matchMedia(motionQuery);
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+}
+
+const getReducedMotion = () => window.matchMedia(motionQuery).matches;
 
 const panels = [
-  { className: "z-30 bg-[var(--accent)]", delay: 0 },
-  { className: "z-20 bg-[var(--surface)]", delay: 0.2 },
-  { className: "z-10 bg-[var(--text)]", delay: 0.4 },
+  { className: "z-30 bg-[#4f46e5]", delay: 0 },
+  { className: "z-20 bg-white", delay: 0.2 },
+  { className: "z-10 bg-[#0f172a]", delay: 0.4 },
 ] as const;
 
 export default function TransitionEffect() {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useSyncExternalStore(subscribeMotion, getReducedMotion, () => false);
   if (reducedMotion) return null;
   return (
     <div

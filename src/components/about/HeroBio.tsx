@@ -39,6 +39,18 @@ export default function HeroBio() {
     { text: biography.objective, highlights: [] },
   ];
 
+  const toggleBiography = () => {
+    if (step === 1) {
+      setStep(2);
+      return;
+    }
+    setStep(1);
+    window.setTimeout(() => {
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+    }, 420);
+  };
+
   return (
     <motion.section className="space-y-10 mb-16 sm:mb-20 md:mb-28">
       <motion.header className="max-w-3xl space-y-3 sm:space-y-4" variants={textReveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
@@ -72,7 +84,7 @@ export default function HeroBio() {
         </div>
 
         <motion.div className="pt-4" variants={paragraphReveal} custom={5} initial="hidden" animate="visible">
-          <motion.button type="button" onClick={() => setStep(step === 1 ? 2 : 1)} aria-expanded={step === 2} aria-controls="bio-details" className="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline cursor-pointer" whileHover={{ y: -2, scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+          <motion.button type="button" onClick={toggleBiography} aria-expanded={step === 2} aria-controls="bio-details" className="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline cursor-pointer" whileHover={{ y: -2, scale: 1.02 }} whileTap={{ scale: 0.98 }}>
             <AnimatePresence initial={false} mode="wait">
               <motion.span key={step === 1 ? "show-more" : "show-less"} className="inline-block" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.24, ease: "easeInOut" }}>
                 {step === 1 ? biography.showMore : biography.showLess}

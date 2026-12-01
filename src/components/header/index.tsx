@@ -119,14 +119,25 @@ const Header: React.FC = () => {
             className="group inline-flex items-center justify-center bg-transparent transition-transform cursor-pointer"
             aria-label={dictionary.navigation.goHome}
           >
-            <Image
-              src="/images/logo.svg"
-              alt={dictionary.common.logoAlt}
-              width={36}
-              height={36}
-              className="w-8 h-8 sm:w-9 sm:h-9 object-contain transition-all duration-300 ease-out group-hover:scale-115 dark:invert dark:brightness-125 group-hover:drop-shadow-[0_0_10px_rgba(99,102,241,0.6)]"
-              priority
-            />
+            <span className="relative block w-8 h-8 sm:w-9 sm:h-9 transition-all duration-300 ease-out group-hover:scale-115 group-hover:drop-shadow-[0_0_10px_rgba(99,102,241,0.6)]">
+              <Image
+                src="/images/logo-header.svg"
+                alt={dictionary.common.logoAlt}
+                width={36}
+                height={36}
+                className="absolute inset-0 h-full w-full object-contain opacity-100 dark:opacity-0"
+                priority
+              />
+              <Image
+                src="/images/logo-header-dark.svg"
+                alt=""
+                aria-hidden="true"
+                width={36}
+                height={36}
+                className="absolute inset-0 h-full w-full object-contain opacity-0 dark:opacity-100"
+                priority
+              />
+            </span>
           </Link>
 
           <div className="hidden flex-1 justify-center md:flex">

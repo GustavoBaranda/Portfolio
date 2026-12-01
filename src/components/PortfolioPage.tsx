@@ -30,6 +30,7 @@ export default function PortfolioPage({ locale }: { locale: Locale }) {
                 <div className="w-full max-w-60 sm:max-w-65 md:max-w-80 lg:max-w-87.5 mx-auto">
                   <TiltImage
                     src="/images/logo.svg"
+                    darkSrc="/images/logo-hero-dark.svg"
                     alt={dictionary.common.logoAlt}
                     width={340}
                     height={240}
