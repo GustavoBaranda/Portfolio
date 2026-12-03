@@ -2,7 +2,8 @@
 
 import { motion } from "framer-motion";
 import Image from "next/image";
-import { Calendar, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
+import { Calendar } from "@/components/common/icons/legacyLucideIcons";
 import { COLOR_MAP, cardVariants, calculateNormalizedDuration, Experience } from "@/data/aboutData";
 import { RefObject, useId } from "react";
 import { useI18n } from "@/i18n/LocaleProvider";
