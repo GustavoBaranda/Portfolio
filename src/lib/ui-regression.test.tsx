@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { readFile } from "node:fs/promises";
 import ts from "typescript";
 import { renderToStaticMarkup } from "react-dom/server";
+import { createElement, createRef, type ComponentType } from "react";
+import * as Lucide from "lucide-react";
+import type { LucideProps } from "lucide-react";
 import ExperienceCard from "../components/about/ExperienceCard";
 import ExperienceSection, { nextExpandedExperienceId } from "../components/about/ExperienceSection";
 import EducationCard from "../components/about/EducationCard";
@@ -44,6 +48,180 @@ import { createPortfolioStructuredData, serializeJsonLd } from "./structured-dat
 import robots from "../app/robots";
 import sitemap from "../app/sitemap";
 import PortfolioPage from "../components/PortfolioPage";
+import {
+  BookOpen as LegacyBookOpen,
+  Calendar as LegacyCalendar,
+  CheckCircle2 as LegacyCheckCircle2,
+  Github as LegacyGithub,
+  Linkedin as LegacyLinkedin,
+} from "../components/common/icons/legacyLucideIcons";
+
+const svgChildren = (markup: string) => markup.slice(markup.indexOf(">") + 1, markup.lastIndexOf("</svg>"));
+
+test("legacy Lucide icons preserve the exact 0.563.0 SVG output", () => {
+  // Expected SVGs are from the published lucide-react@0.563.0 package.
+  const reference = [
+    [
+      LegacyGithub,
+      "github",
+      '<path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path><path d="M9 18c-4.51 2-5-2-7-2"></path>',
+    ],
+    [
+      LegacyLinkedin,
+      "linkedin",
+      '<path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path><rect width="4" height="12" x="2" y="9"></rect><circle cx="4" cy="4" r="2"></circle>',
+    ],
+    [
+      LegacyCalendar,
+      "calendar",
+      '<path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path>',
+    ],
+    [
+      LegacyBookOpen,
+      "book-open",
+      '<path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path>',
+    ],
+    [
+      LegacyCheckCircle2,
+      "circle-check",
+      '<circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path>',
+    ],
+  ] as const;
+
+  for (const [Icon, iconName, expectedChildren] of reference) {
+    const expectedMarkup =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-${iconName}" aria-hidden="true">` +
+      `${expectedChildren}</svg>`;
+    assert.equal(renderToStaticMarkup(<Icon />), expectedMarkup, iconName);
+  }
+});
+
+test("legacy Lucide icons retain dynamic SVG props, accessibility and ref compatibility", () => {
+  const icons = [
+    [LegacyGithub, "github"],
+    [LegacyLinkedin, "linkedin"],
+    [LegacyCalendar, "calendar"],
+    [LegacyBookOpen, "book-open"],
+    [LegacyCheckCircle2, "circle-check"],
+  ] as const;
+
+  for (const [Icon, iconName] of icons) {
+    const ref = createRef<SVGSVGElement>();
+    const props = {
+      ref,
+      size: 19,
+      strokeWidth: 1.75,
+      className: "project-icon group-hover:translate-x-0.5",
+      "aria-label": "Icon label",
+      "aria-hidden": false,
+      "data-state": "active",
+    };
+    const markup = renderToStaticMarkup(createElement(Icon, props));
+
+    assert.equal(Icon.$$typeof, Symbol.for("react.forward_ref"));
+    assert.equal(
+      markup,
+      `<svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-${iconName} project-icon group-hover:translate-x-0.5" aria-label="Icon label" aria-hidden="false" data-state="active">${svgChildren(markup)}</svg>`,
+      iconName,
+    );
+    assert.match(markup, /aria-label="Icon label" aria-hidden="false"/);
+  }
+});
+
+test("all remaining portfolio Lucide imports resolve and preserve the shared SVG contract", () => {
+  // Hashes of the exact SVG child markup rendered by lucide-react@0.563.0.
+  const expectedGeometryHashes = {
+    AlertCircle: "c110e8f0700ec5788a10b9df1633fa224ba96180178dfe4141e1aad81365ee9e",
+    AlertTriangle: "3bf23cf857ec76b3ffe0545be1c989cc13d61e99966a2cf379129c5c05243012",
+    ArrowRight: "535c8f17741b05f0be2bf7438d7f6826d7eb73acd5d6ca693f6a0636d33de177",
+    ArrowUp: "b9dc35322a085c07775b2daf151a6579cbe554d5fb92ed596c10c104ed6b4479",
+    ArrowUpRight: "c758f489ae1895c9f1a6bc5a53ccb56c30018ad8f68f228d28e382292b12f971",
+    BriefcaseBusiness: "56c65e90943353d47dedd1ea20d85f22185ab56b4f8947672caeb6b10c9c7a07",
+    ChevronDown: "f1ea3f8677ee33efc7ba02f8257e2a64c2616770a1cdbfaa329ad13a2f7099fe",
+    ChevronUp: "3437af391914f56cf5c65a99d855c503942ac7311715a66fb6c496a3b6001e6e",
+    ExternalLink: "28c1d2b7aeee58b10ef27917a4dff1b604060277790c35e773088f56d78cc1bc",
+    FolderOpen: "abccfa1772fa3ea8d3030ef68df3a4263e80aad050f9c14e93369968491e4c09",
+    FolderSearch: "40ed0c2c8150d55c2cfec722fba2694fc830053d4c6b5509d2f20836da556fb4",
+    GitCommitHorizontal: "f86a19bbb2b1dc0df031a7c5e3f49fc6cacd1aa544fd019602bf34ff1f584329",
+    GitPullRequest: "3c1c6d690f7cc9b3ac065120163130434f52c10a578c3a9dc01f69f2bbc72a9d",
+    Handshake: "88ae280ce27c40c2e469c3a95d7c0ab0027db6087429eed98681fc600447a45d",
+    Heart: "3bbf5e3ec3f3abeff71989345a667271034b578182fbbbf29ea1f2b96cc5867e",
+    Home: "644f874439a5e776b27e532bfebcf08b42f70af2509d232918c1cd323bd934e3",
+    Layers: "c15c963087197255a4f52d2acd1370b97e31c56775be1afd311090680532f340",
+    Lightbulb: "fd2adeef3fdda4cde6514cd024f6d0ac33bb1efd5d610730a23e96e466261aa2",
+    Loader2: "179910449639f65dd1c191209d21364df866f43358c13ef6aacb66988997de46",
+    Lock: "4a0df730a24c7900fb04d823b2b77a442c47cd0aecf39825650b0837c82e3318",
+    Mail: "b5dca6b85482fb8ef51694575185de565d424e74a4a23e63f6beee1774805fcd",
+    MapPin: "02f0fa228182eaa0180e850766d467acdbcf53bcb29c2999c103b9020c4bf1a8",
+    Package: "1c5401b2bf00ffa56998ce5a05145e9003bddffe68bbcdd65d00934cabbb036f",
+    RefreshCw: "f7a782ea767b0524449d1eaa4080c3e48819b5d8845d47f2ae63c9f889a057f4",
+    RotateCcw: "6963dbb282afc49c86dca64053f2a6e49caead8f0e325d0aea8c888b2116be78",
+    Send: "2699e50167591ecf6d9a2df1945717a58f81d3917ba4ca02239867e6bdb66da1",
+    Tag: "9a3663fddf51283ecaab7dad0c410fac743b5cae42a2ba0e8f301c49a995dc8b",
+    Target: "beb44a7ba5ebc381641c84b0258bd56c53e3ff5f89c12f30eb297345f4922691",
+    UserRound: "a927d3759dcd806293315b8b1d3c0c4ceec141ee5a472305ab768d7e720bfb41",
+    Wrench: "a35a62e3eba8c6aaad37f6472bfa8f851182623aba4ceb6451d04718b40f67d9",
+    X: "b4089f141b16968248747f6858a660ed3dcf46eabe74e26aa79f1b3c8b0bced5",
+  } as const;
+  const iconNames = [
+    "AlertCircle", "AlertTriangle", "ArrowRight", "ArrowUp", "ArrowUpRight",
+    "BriefcaseBusiness", "ChevronDown", "ChevronUp", "ExternalLink", "FolderOpen",
+    "FolderSearch", "GitCommitHorizontal", "GitPullRequest", "Handshake", "Heart",
+    "Home", "Layers", "Lightbulb", "Loader2", "Lock", "Mail", "MapPin", "Package",
+    "RefreshCw", "RotateCcw", "Send", "Tag", "Target", "UserRound", "Wrench", "X",
+  ] as const;
+
+  for (const iconName of iconNames) {
+    const Icon = Lucide[iconName] as ComponentType<LucideProps>;
+    assert.ok(Icon, `${iconName} must remain exported by lucide-react`);
+    const markup = renderToStaticMarkup(createElement(Icon, { size: 17, className: "probe" }));
+    assert.match(markup, /^<svg /, `${iconName} must render an SVG`);
+    assert.match(markup, /viewBox="0 0 24 24"/);
+    assert.match(markup, /stroke="currentColor"/);
+    assert.match(markup, /stroke-linecap="round" stroke-linejoin="round"/);
+    assert.match(markup, /class="lucide [^"]+ probe"/);
+    assert.equal(
+      createHash("sha256").update(svgChildren(markup)).digest("hex"),
+      expectedGeometryHashes[iconName],
+      `${iconName} geometry must match lucide-react@0.563.0`,
+    );
+  }
+});
+
+test("Lucide alias metadata keeps all prior CSS class tokens", () => {
+  const expectedClasses = {
+    AlertCircle: "lucide lucide-circle-exclamation-point lucide-alert-circle lucide-circle-alert",
+    AlertTriangle: "lucide lucide-triangle-exclamation-point lucide-alert-triangle lucide-triangle-alert",
+    GitCommitHorizontal: "lucide lucide-git-commit-horizontal lucide-git-commit",
+    Home: "lucide lucide-house lucide-home",
+    Layers: "lucide lucide-layers lucide-layers-3",
+    Loader2: "lucide lucide-loader-circle lucide-loader-2",
+    UserRound: "lucide lucide-user-round lucide-user-2",
+  } as const;
+
+  for (const [iconName, expectedClass] of Object.entries(expectedClasses)) {
+    const Icon = Lucide[iconName as keyof typeof expectedClasses] as ComponentType<LucideProps>;
+    const markup = renderToStaticMarkup(createElement(Icon));
+    assert.equal(markup.match(/class="([^"]+)"/)?.[1], expectedClass, iconName);
+  }
+});
+
+test("Lucide aliases changed in 1.84.0 retain their 0.563.0 geometry", () => {
+  const referenceGeometry = {
+    AlertCircle: '<circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line>',
+    AlertTriangle: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path>',
+    GitCommitHorizontal: '<circle cx="12" cy="12" r="3"></circle><line x1="3" x2="9" y1="12" y2="12"></line><line x1="15" x2="21" y1="12" y2="12"></line>',
+    Home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>',
+    Layers: '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"></path><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"></path><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"></path>',
+    Loader2: '<path d="M21 12a9 9 0 1 1-6.219-8.56"></path>',
+    UserRound: '<circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 0 0-16 0"></path>',
+  } as const;
+
+  for (const [iconName, expectedChildren] of Object.entries(referenceGeometry)) {
+    const Icon = Lucide[iconName as keyof typeof referenceGeometry] as ComponentType<LucideProps>;
+    assert.equal(svgChildren(renderToStaticMarkup(createElement(Icon))), expectedChildren, iconName);
+  }
+});
 
 test("back-to-top control appears after one viewport and preserves native keyboard behavior", async () => {
   assert.equal(shouldShowBackToTop(0, 800), false);

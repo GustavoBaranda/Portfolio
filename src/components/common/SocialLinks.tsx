@@ -1,4 +1,5 @@
-import { Github, Linkedin, Mail, LucideIcon } from "lucide-react";
+import { Mail, type LucideIcon } from "lucide-react";
+import { Github, Linkedin } from "@/components/common/icons/legacyLucideIcons";
 
 export interface SocialLinkItem {
   href: string;
