@@ -4,9 +4,7 @@ import { useState, useEffect } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import Image from "next/image";
 import {
-  Github,
   Heart,
-  BookOpen,
   Package,
   Layers,
   ArrowUpRight,
@@ -17,6 +15,7 @@ import {
   Lightbulb,
   Wrench,
 } from "lucide-react";
+import { BookOpen, Github } from "@/components/common/icons/legacyLucideIcons";
 import { ProjectItem } from "@/data/projectsData";
 import { useI18n } from "@/i18n/LocaleProvider";
 import { GITHUB_SPONSORS } from "@/config/openSource";

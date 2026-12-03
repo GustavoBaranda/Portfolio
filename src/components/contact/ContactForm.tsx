@@ -2,7 +2,8 @@
 
 import { useState, useRef, ChangeEvent, FormEvent } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Send, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
+import { Send, Loader2, AlertCircle } from "lucide-react";
+import { CheckCircle2 } from "@/components/common/icons/legacyLucideIcons";
 import type { ContactFormData } from "@/types";
 import { CONTACT_FIELDS, validateContactFields, type ContactFieldErrors } from "@/lib/contact-validation";
 import { sendContactAttempt } from "@/lib/contact-client";
